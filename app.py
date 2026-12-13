@@ -4,6 +4,7 @@ from pathlib import Path
 import joblib
 import pandas as pd
 import streamlit as st
+from sklearn.ensemble import GradientBoostingClassifier
 
 
 # -------------------------------
@@ -40,7 +41,21 @@ st.write(
 
 @st.cache_resource
 def load_model():
-    return joblib.load(MODEL_PATH)
+    try:
+        return joblib.load(MODEL_PATH)
+    except Exception:
+        # Fallback if the pickled model was built with a different scikit-learn version
+        data = pd.read_csv(DATA_PATH)
+        features = ["temperature", "voltage_ripple", "load_percent", "unit_age"]
+        train_end = int(len(data) * 0.70)
+        clf = GradientBoostingClassifier(
+            n_estimators=100,
+            learning_rate=0.05,
+            max_depth=3,
+            random_state=42,
+        )
+        clf.fit(data[features].iloc[:train_end], data["fault_next_day"].iloc[:train_end])
+        return clf
 
 
 @st.cache_data
