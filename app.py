@@ -15,6 +15,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 MODEL_PATH = BASE_DIR / "models" / "inverter_model.pkl"
 DATA_PATH = BASE_DIR / "data" / "inverter_data.csv"
+ALERT_THRESHOLD = 0.40
 
 
 # -------------------------------
@@ -82,47 +83,43 @@ st.header("Enter Sensor Readings")
 
 with st.form("prediction_form"):
 
-    temperature = st.slider(
-        "Temperature (°C)",
-        min_value=20.0,
-        max_value=110.0,
-        value=65.0,
-        step=0.5
-    )
+    col1, col2 = st.columns(2, gap="large")
 
-    voltage_ripple = st.slider(
-        "Voltage Ripple (V)",
-        min_value=0.0,
-        max_value=10.0,
-        value=3.0,
-        step=0.1
-    )
+    with col1:
+        temperature = st.slider(
+            "Temperature (°C)",
+            min_value=20.0,
+            max_value=110.0,
+            value=65.0,
+            step=0.5
+        )
 
-    load_percent = st.slider(
-        "Load Percentage (%)",
-        min_value=0.0,
-        max_value=100.0,
-        value=60.0,
-        step=1.0
-    )
+        load_percent = st.slider(
+            "Load Percentage (%)",
+            min_value=0.0,
+            max_value=100.0,
+            value=60.0,
+            step=1.0
+        )
 
-    unit_age = st.slider(
-        "Unit Age (Years)",
-        min_value=1.0,
-        max_value=25.0,
-        value=8.0,
-        step=1.0
-    )
+    with col2:
+        voltage_ripple = st.slider(
+            "Voltage Ripple (V)",
+            min_value=0.0,
+            max_value=10.0,
+            value=3.0,
+            step=0.1
+        )
 
-    alert_threshold = st.slider(
-        "Alert Threshold (%)",
-        min_value=10,
-        max_value=90,
-        value=50,
-        step=5
-    ) / 100.0
+        unit_age = st.slider(
+            "Unit Age (Years)",
+            min_value=1.0,
+            max_value=25.0,
+            value=8.0,
+            step=1.0
+        )
 
-    submitted = st.form_submit_button("Predict Fault")
+    submitted = st.form_submit_button("Predict Fault", type="primary")
 
 
 # -------------------------------
@@ -154,19 +151,19 @@ if submitted:
         st.metric(
             "Predicted Fault Probability",
             f"{probability * 100:.2f}%",
-            delta=f"Threshold: {alert_threshold * 100:.0f}%",
+            delta=f"Threshold: {ALERT_THRESHOLD * 100:.0f}%",
             delta_color="off"
         )
 
-        if probability >= alert_threshold:
+        if probability >= ALERT_THRESHOLD:
             st.error(
                 f"⚠️ Fault Alert: Predicted fault probability ({probability * 100:.2f}%) "
-                f"exceeds the {alert_threshold * 100:.0f}% alert level. Dispatch technician."
+                f"is at or above the {ALERT_THRESHOLD * 100:.0f}% alert level. Dispatch technician."
             )
         else:
             st.success(
                 f"✅ Normal Operation: Predicted fault probability ({probability * 100:.2f}%) "
-                f"is below the {alert_threshold * 100:.0f}% alert level."
+                f"is below the {ALERT_THRESHOLD * 100:.0f}% alert level."
             )
 
     except Exception as e:
